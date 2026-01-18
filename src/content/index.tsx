@@ -1,5 +1,5 @@
 import { createRoot, Root } from 'react-dom/client';
-import { extractContent } from '../lib/readability';
+import { extractContent } from '../lib/extractor';
 import { getSettings } from '../lib/storage';
 import { ContentApp } from './ContentApp';
 // Import CSS as inline string for shadow DOM injection
