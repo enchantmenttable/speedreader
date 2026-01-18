@@ -1,0 +1,86 @@
+import { useState, useEffect } from 'react';
+import { Play, Settings } from 'lucide-react';
+import { getSettings } from '../lib/storage';
+import type { Settings as SettingsType } from '../types';
+
+export function Popup() {
+  const [settings, setSettings] = useState<SettingsType | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSettings().then(setSettings);
+  }, []);
+
+  const handleStart = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) {
+        setError('No active tab found');
+        return;
+      }
+
+      // Check if we can run on this page
+      if (tab.url?.startsWith('chrome://') || tab.url?.startsWith('chrome-extension://')) {
+        setError('Cannot run on browser pages');
+        return;
+      }
+
+      if (settings?.defaultMode === 'overlay') {
+        await chrome.tabs.sendMessage(tab.id, { type: 'START_OVERLAY' });
+        window.close();
+      } else {
+        const response = await chrome.tabs.sendMessage(tab.id, { type: 'EXTRACT_CONTENT' });
+        if (response?.content) {
+          await chrome.storage.session.set({ pendingContent: response.content });
+          await chrome.runtime.openOptionsPage();
+          window.close();
+        } else {
+          setError('Could not extract content from this page');
+        }
+      }
+    } catch {
+      setError('Failed to connect. Try refreshing the page.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenOptions = () => {
+    chrome.runtime.openOptionsPage();
+    window.close();
+  };
+
+  return (
+    <div className="popup">
+      <h1 className="popup-title">SpeedReader</h1>
+
+      <button
+        className="popup-btn popup-btn-primary"
+        onClick={handleStart}
+        disabled={loading || !settings}
+      >
+        <Play size={18} />
+        {loading ? 'Starting...' : 'Start Reading'}
+      </button>
+
+      <button
+        className="popup-btn popup-btn-secondary"
+        onClick={handleOpenOptions}
+      >
+        <Settings size={18} />
+        Options
+      </button>
+
+      {error && <p className="popup-error">{error}</p>}
+
+      {settings && (
+        <p className="popup-mode">
+          Mode: {settings.defaultMode === 'overlay' ? 'Overlay' : 'Full Page'}
+        </p>
+      )}
+    </div>
+  );
+}
