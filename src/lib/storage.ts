@@ -4,6 +4,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultMode: 'overlay',
   defaultWpm: 250,
   defaultWordsPerChunk: 3,
+  defaultDisplayMode: 'context',
 };
 
 export async function getSettings(): Promise<Settings> {

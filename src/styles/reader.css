@@ -261,6 +261,28 @@
   background-color: #374151;
 }
 
+/* Focus Mode Styles */
+.reader-content--focus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  text-align: center;
+}
+
+.reader-content--focus-paused {
+  display: block;
+  text-align: left;
+}
+
+.reader-chunk--focus-single {
+  font-size: 28px;
+  font-weight: 500;
+  background-color: transparent;
+  color: #1a1a1a;
+  padding: 0;
+}
+
 /* Overlay Backdrop */
 .overlay-backdrop {
   position: fixed;

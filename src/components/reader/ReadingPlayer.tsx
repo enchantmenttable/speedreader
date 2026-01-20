@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { X } from 'lucide-react';
 import { useReadingPlayer } from '../../hooks/useReadingPlayer';
 import { useKeyboardControls } from '../../hooks/useKeyboardControls';
@@ -6,6 +6,7 @@ import { ReaderContent } from './ReaderContent';
 import { ReaderControls } from './ReaderControls';
 import { InlineSettings } from './InlineSettings';
 import { DoneMessage } from './DoneMessage';
+import type { DisplayMode } from '../../types';
 
 interface ReadingPlayerProps {
   content: string;
@@ -13,6 +14,8 @@ interface ReadingPlayerProps {
   onClose?: () => void;
   initialWpm?: number;
   initialWordsPerChunk?: number;
+  initialDisplayMode?: DisplayMode;
+  onSettingsChange?: (settings: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => void;
 }
 
 export function ReadingPlayer({
@@ -21,8 +24,11 @@ export function ReadingPlayer({
   onClose,
   initialWpm = 250,
   initialWordsPerChunk = 3,
+  initialDisplayMode = 'context',
+  onSettingsChange,
 }: ReadingPlayerProps) {
   const [activePanel, setActivePanel] = useState<'wpm' | 'chunk' | null>(null);
+  const [displayMode, setDisplayModeState] = useState<DisplayMode>(initialDisplayMode);
 
   const {
     chunks,
@@ -33,14 +39,31 @@ export function ReadingPlayer({
     wordsPerChunk,
     togglePlayPause,
     jumpToChunk,
-    setWpm,
-    setWordsPerChunk,
+    setWpm: setWpmInternal,
+    setWordsPerChunk: setWordsPerChunkInternal,
     restart,
   } = useReadingPlayer({
     content,
     initialWpm,
     initialWordsPerChunk,
   });
+
+  // Wrap setters to also persist to storage
+  const setWpm = useCallback((newWpm: number) => {
+    setWpmInternal(newWpm);
+    onSettingsChange?.({ wpm: newWpm });
+  }, [setWpmInternal, onSettingsChange]);
+
+  const setWordsPerChunk = useCallback((newCount: number) => {
+    setWordsPerChunkInternal(newCount);
+    onSettingsChange?.({ wordsPerChunk: newCount });
+  }, [setWordsPerChunkInternal, onSettingsChange]);
+
+  const toggleDisplayMode = useCallback(() => {
+    const newMode = displayMode === 'context' ? 'focus' : 'context';
+    setDisplayModeState(newMode);
+    onSettingsChange?.({ displayMode: newMode });
+  }, [displayMode, onSettingsChange]);
 
   useKeyboardControls({
     onTogglePlayPause: togglePlayPause,
@@ -78,6 +101,7 @@ export function ReadingPlayer({
             currentIndex={currentIndex}
             isPaused={!isPlaying}
             onChunkClick={jumpToChunk}
+            displayMode={displayMode}
           />
         )}
       </div>
@@ -107,6 +131,8 @@ export function ReadingPlayer({
           onOpenChunkSettings={handleOpenChunkSettings}
           onOpenWpmSettings={handleOpenWpmSettings}
           activePanel={activePanel}
+          displayMode={displayMode}
+          onToggleDisplayMode={toggleDisplayMode}
         />
       </div>
     </div>

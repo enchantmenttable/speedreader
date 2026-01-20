@@ -1,9 +1,13 @@
+import { useCallback } from 'react';
 import { ReadingPlayer } from '../components/reader/ReadingPlayer';
+import { saveSettings } from '../lib/storage';
+import type { DisplayMode } from '../types';
 
 interface ContentAppProps {
   content: string;
   initialWpm: number;
   initialWordsPerChunk: number;
+  initialDisplayMode: DisplayMode;
   onClose: () => void;
 }
 
@@ -11,8 +15,21 @@ export function ContentApp({
   content,
   initialWpm,
   initialWordsPerChunk,
+  initialDisplayMode,
   onClose,
 }: ContentAppProps) {
+  const handleSettingsChange = useCallback((settings: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => {
+    if (settings.wpm !== undefined) {
+      saveSettings({ defaultWpm: settings.wpm });
+    }
+    if (settings.wordsPerChunk !== undefined) {
+      saveSettings({ defaultWordsPerChunk: settings.wordsPerChunk });
+    }
+    if (settings.displayMode !== undefined) {
+      saveSettings({ defaultDisplayMode: settings.displayMode });
+    }
+  }, []);
+
   return (
     <>
       <div className="overlay-backdrop" onClick={onClose} />
@@ -22,6 +39,8 @@ export function ContentApp({
         onClose={onClose}
         initialWpm={initialWpm}
         initialWordsPerChunk={initialWordsPerChunk}
+        initialDisplayMode={initialDisplayMode}
+        onSettingsChange={handleSettingsChange}
       />
     </>
   );

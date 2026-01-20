@@ -1,19 +1,15 @@
-import { useState, useEffect } from 'react';
-import { Save } from 'lucide-react';
-import { getSettings, saveSettings } from '../lib/storage';
+import { useState, useEffect, useCallback } from 'react';
+import { useSettings } from '../hooks/useSettings';
 import { ReadingPlayer } from '../components/reader/ReadingPlayer';
-import type { Settings, ExtractedContent } from '../types';
+import type { ExtractedContent, DisplayMode } from '../types';
 
 export function Options() {
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const { settings, loading, updateSettings } = useSettings();
   const [pendingContent, setPendingContent] = useState<ExtractedContent | null>(null);
   const [pastedText, setPastedText] = useState('');
   const [isReading, setIsReading] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    getSettings().then(setSettings);
-
     // Check for pending content from overlay mode redirect
     chrome.storage.session.get('pendingContent').then((result) => {
       if (result.pendingContent) {
@@ -23,13 +19,6 @@ export function Options() {
       }
     });
   }, []);
-
-  const handleSave = async () => {
-    if (!settings) return;
-    await saveSettings(settings);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  };
 
   const handleStartReading = () => {
     if (!pastedText.trim()) return;
@@ -47,7 +36,19 @@ export function Options() {
     setPendingContent(null);
   };
 
-  if (!settings) {
+  const handleSettingsChange = useCallback((changes: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => {
+    if (changes.wpm !== undefined) {
+      updateSettings({ defaultWpm: changes.wpm });
+    }
+    if (changes.wordsPerChunk !== undefined) {
+      updateSettings({ defaultWordsPerChunk: changes.wordsPerChunk });
+    }
+    if (changes.displayMode !== undefined) {
+      updateSettings({ defaultDisplayMode: changes.displayMode });
+    }
+  }, [updateSettings]);
+
+  if (loading || !settings) {
     return <div className="options-loading">Loading...</div>;
   }
 
@@ -60,6 +61,8 @@ export function Options() {
           onClose={handleCloseReader}
           initialWpm={settings.defaultWpm}
           initialWordsPerChunk={settings.defaultWordsPerChunk}
+          initialDisplayMode={settings.defaultDisplayMode}
+          onSettingsChange={handleSettingsChange}
         />
       </div>
     );
@@ -78,7 +81,7 @@ export function Options() {
             id="mode"
             value={settings.defaultMode}
             onChange={(e) =>
-              setSettings({ ...settings, defaultMode: e.target.value as 'overlay' | 'fullpage' })
+              updateSettings({ defaultMode: e.target.value as 'overlay' | 'fullpage' })
             }
           >
             <option value="overlay">Overlay (popup on page)</option>
@@ -95,7 +98,7 @@ export function Options() {
             max="1000"
             value={settings.defaultWpm}
             onChange={(e) =>
-              setSettings({ ...settings, defaultWpm: parseInt(e.target.value) || 250 })
+              updateSettings({ defaultWpm: parseInt(e.target.value) || 250 })
             }
           />
         </div>
@@ -109,15 +112,12 @@ export function Options() {
             max="10"
             value={settings.defaultWordsPerChunk}
             onChange={(e) =>
-              setSettings({ ...settings, defaultWordsPerChunk: parseInt(e.target.value) || 3 })
+              updateSettings({ defaultWordsPerChunk: parseInt(e.target.value) || 3 })
             }
           />
         </div>
 
-        <button className="options-btn" onClick={handleSave}>
-          <Save size={18} />
-          {saved ? 'Saved!' : 'Save Settings'}
-        </button>
+        <p className="options-hint">Settings are saved automatically.</p>
       </section>
 
       <section className="options-section">

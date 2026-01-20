@@ -1,4 +1,5 @@
-import { Ruler, Play, Pause, Gauge } from 'lucide-react';
+import { Ruler, Play, Pause, Gauge, AlignJustify, AlignCenter } from 'lucide-react';
+import type { DisplayMode } from '../../types';
 
 interface ReaderControlsProps {
   isPlaying: boolean;
@@ -6,6 +7,8 @@ interface ReaderControlsProps {
   onOpenChunkSettings: () => void;
   onOpenWpmSettings: () => void;
   activePanel: 'wpm' | 'chunk' | null;
+  displayMode: DisplayMode;
+  onToggleDisplayMode: () => void;
 }
 
 export function ReaderControls({
@@ -14,6 +17,8 @@ export function ReaderControls({
   onOpenChunkSettings,
   onOpenWpmSettings,
   activePanel,
+  displayMode,
+  onToggleDisplayMode,
 }: ReaderControlsProps) {
   return (
     <div className="reader-controls">
@@ -39,6 +44,14 @@ export function ReaderControls({
         title="Words per minute"
       >
         <Gauge size={24} />
+      </button>
+
+      <button
+        className="reader-control-btn"
+        onClick={onToggleDisplayMode}
+        title={displayMode === 'context' ? 'Switch to focus mode' : 'Switch to context mode'}
+      >
+        {displayMode === 'context' ? <AlignJustify size={24} /> : <AlignCenter size={24} />}
       </button>
     </div>
   );

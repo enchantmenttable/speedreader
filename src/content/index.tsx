@@ -50,6 +50,13 @@ async function showOverlay() {
     return;
   }
 
+  await showOverlayWithText(extracted.textContent);
+}
+
+async function showOverlayWithText(text: string) {
+  // Destroy existing overlay if any
+  destroyOverlay();
+
   // Get settings
   const settings = await getSettings();
 
@@ -60,18 +67,22 @@ async function showOverlay() {
   reactRoot = createRoot(root);
   reactRoot.render(
     <ContentApp
-      content={extracted.textContent}
+      content={text}
       initialWpm={settings.defaultWpm}
       initialWordsPerChunk={settings.defaultWordsPerChunk}
+      initialDisplayMode={settings.defaultDisplayMode}
       onClose={destroyOverlay}
     />
   );
 }
 
-// Listen for messages from popup
+// Listen for messages from popup and background
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'START_OVERLAY') {
     showOverlay();
+    sendResponse({ success: true });
+  } else if (message.type === 'START_WITH_TEXT' && message.text) {
+    showOverlayWithText(message.text);
     sendResponse({ success: true });
   } else if (message.type === 'EXTRACT_CONTENT') {
     const content = extractContent(document);
