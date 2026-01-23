@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { chunkText, calculateInterval } from '../lib/chunker';
+import { chunkText, calculateInterval, type Chunk } from '../lib/chunker';
 
 interface UseReadingPlayerOptions {
   content: string;
@@ -8,7 +8,7 @@ interface UseReadingPlayerOptions {
 }
 
 interface UseReadingPlayerReturn {
-  chunks: string[][];
+  chunks: Chunk[];
   currentIndex: number;
   isPlaying: boolean;
   isDone: boolean;
@@ -28,7 +28,7 @@ export function useReadingPlayer({
   initialWpm = 250,
   initialWordsPerChunk = 3,
 }: UseReadingPlayerOptions): UseReadingPlayerReturn {
-  const [chunks, setChunks] = useState<string[][]>(() =>
+  const [chunks, setChunks] = useState<Chunk[]>(() =>
     chunkText(content, initialWordsPerChunk)
   );
   const [currentIndex, setCurrentIndex] = useState(0);

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "SpeedReader",
+  "name": "Warp - Peripheral Vision Speed Reading",
   "version": "1.0.0",
   "description": "Speed read any article with customizable chunk highlighting",
   "permissions": [
@@ -11,9 +11,9 @@
   "action": {
     "default_popup": "src/popup/index.html",
     "default_icon": {
-      "16": "public/icons/icon16.svg",
-      "48": "public/icons/icon48.svg",
-      "128": "public/icons/icon128.svg"
+      "16": "public/icons/icon16.png",
+      "48": "public/icons/icon48.png",
+      "128": "public/icons/icon128.png"
     }
   },
   "options_page": "src/options/index.html",
@@ -28,8 +28,8 @@
     }
   ],
   "icons": {
-    "16": "public/icons/icon16.svg",
-    "48": "public/icons/icon48.svg",
-    "128": "public/icons/icon128.svg"
+    "16": "public/icons/icon16.png",
+    "48": "public/icons/icon48.png",
+    "128": "public/icons/icon128.png"
   }
 }

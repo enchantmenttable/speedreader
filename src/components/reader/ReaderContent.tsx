@@ -1,91 +1,109 @@
 import { useEffect, useRef } from 'react';
 import type { DisplayMode } from '../../types';
+import type { Chunk } from '../../lib/chunker';
 
 interface ReaderContentProps {
-  chunks: string[][];
-  currentIndex: number;
-  isPaused: boolean;
-  onChunkClick: (index: number) => void;
-  displayMode: DisplayMode;
+    chunks: Chunk[];
+    currentIndex: number;
+    isPaused: boolean;
+    onChunkClick: (index: number) => void;
+    displayMode: DisplayMode;
 }
 
 export function ReaderContent({
-  chunks,
-  currentIndex,
-  isPaused,
-  onChunkClick,
-  displayMode,
+    chunks,
+    currentIndex,
+    isPaused,
+    onChunkClick,
+    displayMode,
 }: ReaderContentProps) {
-  const currentChunkRef = useRef<HTMLSpanElement>(null);
+    const currentChunkRef = useRef<HTMLSpanElement>(null);
 
-  // Auto-scroll to keep current chunk centered (in context mode, or focus mode when paused)
-  useEffect(() => {
-    if (displayMode === 'context' || (displayMode === 'focus' && isPaused)) {
-      currentChunkRef.current?.scrollIntoView({
-        block: 'center',
-        behavior: 'smooth',
-      });
-    }
-  }, [currentIndex, displayMode, isPaused]);
+    // Auto-scroll to keep current chunk centered (in context mode, or focus mode when paused)
+    useEffect(() => {
+        if (displayMode === 'context' || (displayMode === 'focus' && isPaused)) {
+            currentChunkRef.current?.scrollIntoView({
+                block: 'center',
+                behavior: 'smooth',
+            });
+        }
+    }, [currentIndex, displayMode, isPaused]);
 
-  // Focus mode: show only current chunk when playing, show context when paused
-  if (displayMode === 'focus') {
-    const currentChunk = chunks[currentIndex];
-    const chunkText = currentChunk?.join(' ') || '';
+    // Focus mode: show only current chunk when playing, show two-section layout when paused
+    if (displayMode === 'focus') {
+        const currentChunk = chunks[currentIndex];
+        const chunkText = currentChunk?.words.join(' ') || '';
 
-    // When paused, show full content (like context mode) with highlighted chunk centered
-    if (isPaused) {
-      return (
-        <div className="reader-content reader-content--focus reader-content--focus-paused">
-          {chunks.map((chunk, index) => {
-            const isCurrent = index === currentIndex;
-            const text = chunk.join(' ');
-
+        // When paused, show two-section layout: chunk preview at top, full context below
+        if (isPaused) {
             return (
-              <span
-                key={index}
-                ref={isCurrent ? currentChunkRef : null}
-                className={`reader-chunk ${isCurrent ? 'reader-chunk--current' : ''} reader-chunk--clickable`}
-                onClick={() => onChunkClick(index)}
-              >
-                {text}{' '}
-              </span>
+                <div className="reader-content reader-content--focus-paused">
+                    {/* Top section: Current chunk prominently displayed */}
+                    <div className="focus-preview">
+                        <span className="focus-preview-chunk">
+                            {chunkText}
+                        </span>
+                    </div>
+
+                    {/* Bottom section: Full text context */}
+                    <div className="focus-context">
+                        {chunks.map((chunk, index) => {
+                            const isCurrent = index === currentIndex;
+                            const text = chunk.words.join(' ');
+
+                            return (
+                                <span key={index}>
+                                    {chunk.startsNewParagraph && index > 0 && (
+                                        <span className="reader-paragraph-break" />
+                                    )}
+                                    <span
+                                        ref={isCurrent ? currentChunkRef : null}
+                                        className={`reader-chunk ${isCurrent ? 'reader-chunk--current' : ''} reader-chunk--clickable`}
+                                        onClick={() => onChunkClick(index)}
+                                    >
+                                        {text}
+                                    </span>{' '}
+                                </span>
+                            );
+                        })}
+                    </div>
+                </div>
             );
-          })}
-        </div>
-      );
+        }
+
+        // When playing, show only the current chunk
+        return (
+            <div className="reader-content reader-content--focus">
+                <span className="reader-chunk reader-chunk--current reader-chunk--focus-single">
+                    {chunkText}
+                </span>
+            </div>
+        );
     }
 
-    // When playing, show only the current chunk
+    // Context mode: show all chunks with current highlighted
     return (
-      <div className="reader-content reader-content--focus">
-        <span className="reader-chunk reader-chunk--current reader-chunk--focus-single">
-          {chunkText}
-        </span>
-      </div>
+        <div className="reader-content">
+            {chunks.map((chunk, index) => {
+                const isCurrent = index === currentIndex;
+                const chunkText = chunk.words.join(' ');
+
+                return (
+                    <span key={index}>
+                        {chunk.startsNewParagraph && index > 0 && (
+                            <span className="reader-paragraph-break" />
+                        )}
+                        <span
+                            ref={isCurrent ? currentChunkRef : null}
+                            className={`reader-chunk ${isCurrent ? 'reader-chunk--current' : ''} ${isPaused ? 'reader-chunk--clickable' : ''
+                                }`}
+                            onClick={() => isPaused && onChunkClick(index)}
+                        >
+                            {chunkText}
+                        </span>{' '}
+                    </span>
+                );
+            })}
+        </div>
     );
-  }
-
-  // Context mode: show all chunks with current highlighted
-  return (
-    <div className="reader-content">
-      {chunks.map((chunk, index) => {
-        const isCurrent = index === currentIndex;
-        const chunkText = chunk.join(' ');
-
-        return (
-          <span
-            key={index}
-            ref={isCurrent ? currentChunkRef : null}
-            className={`reader-chunk ${isCurrent ? 'reader-chunk--current' : ''} ${
-              isPaused ? 'reader-chunk--clickable' : ''
-            }`}
-            onClick={() => isPaused && onChunkClick(index)}
-          >
-            {chunkText}{' '}
-          </span>
-        );
-      })}
-    </div>
-  );
 }

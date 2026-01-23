@@ -1,145 +1,59 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useSettings } from '../hooks/useSettings';
 import { ReadingPlayer } from '../components/reader/ReadingPlayer';
-import type { ExtractedContent, DisplayMode } from '../types';
+import type { DisplayMode } from '../types';
+import '../styles/reader.css';
+
+const SAMPLE_TEXT = `Welcome to SpeedReader!
+
+This is a sample text to help you get started. You can click the Book icon 📖 to edit this text or paste your own content.
+
+Peripheral vision reading is a technique that helps you read faster while maintaining comprehension. By displaying text in chunks, your eyes don't need to move across the page, reducing the time spent on eye movements.
+
+Try adjusting the Words per Minute and Words per Chunk settings to find what works best for you. Most people start around 250 WPM and gradually increase as they get comfortable.
+
+Press the Play button ▶️ to start reading, or use the Spacebar as a shortcut. When paused, you can click on any chunk to jump to that position.`;
 
 export function Options() {
-  const { settings, loading, updateSettings } = useSettings();
-  const [pendingContent, setPendingContent] = useState<ExtractedContent | null>(null);
-  const [pastedText, setPastedText] = useState('');
-  const [isReading, setIsReading] = useState(false);
+    const { settings, loading, updateSettings } = useSettings();
+    const [content, setContent] = useState(SAMPLE_TEXT);
 
-  useEffect(() => {
     // Check for pending content from overlay mode redirect
-    chrome.storage.session.get('pendingContent').then((result) => {
-      if (result.pendingContent) {
-        setPendingContent(result.pendingContent as ExtractedContent);
-        setIsReading(true);
-        chrome.storage.session.remove('pendingContent');
-      }
-    });
-  }, []);
+    useEffect(() => {
+        chrome.storage.session.get('pendingContent').then((result) => {
+            if (result.pendingContent) {
+                const pending = result.pendingContent as { textContent: string };
+                setContent(pending.textContent);
+                chrome.storage.session.remove('pendingContent');
+            }
+        });
+    }, []);
 
-  const handleStartReading = () => {
-    if (!pastedText.trim()) return;
-    setPendingContent({
-      title: 'Pasted Content',
-      content: pastedText,
-      textContent: pastedText,
-      length: pastedText.length,
-    });
-    setIsReading(true);
-  };
+    const handleSettingsChange = useCallback((newSettings: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => {
+        const updates: any = {};
+        if (newSettings.wpm !== undefined) updates.defaultWpm = newSettings.wpm;
+        if (newSettings.wordsPerChunk !== undefined) updates.defaultWordsPerChunk = newSettings.wordsPerChunk;
+        if (newSettings.displayMode !== undefined) updates.defaultDisplayMode = newSettings.displayMode;
 
-  const handleCloseReader = () => {
-    setIsReading(false);
-    setPendingContent(null);
-  };
+        if (Object.keys(updates).length > 0) {
+            updateSettings(updates);
+        }
+    }, [updateSettings]);
 
-  const handleSettingsChange = useCallback((changes: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => {
-    if (changes.wpm !== undefined) {
-      updateSettings({ defaultWpm: changes.wpm });
+    if (loading || !settings) {
+        return <div className="options-loading">Loading...</div>;
     }
-    if (changes.wordsPerChunk !== undefined) {
-      updateSettings({ defaultWordsPerChunk: changes.wordsPerChunk });
-    }
-    if (changes.displayMode !== undefined) {
-      updateSettings({ defaultDisplayMode: changes.displayMode });
-    }
-  }, [updateSettings]);
 
-  if (loading || !settings) {
-    return <div className="options-loading">Loading...</div>;
-  }
-
-  if (isReading && pendingContent) {
     return (
-      <div className="options-reader">
-        <ReadingPlayer
-          content={pendingContent.textContent}
-          mode="fullpage"
-          onClose={handleCloseReader}
-          initialWpm={settings.defaultWpm}
-          initialWordsPerChunk={settings.defaultWordsPerChunk}
-          initialDisplayMode={settings.defaultDisplayMode}
-          onSettingsChange={handleSettingsChange}
-        />
-      </div>
+        <div className="options-page">
+            <ReadingPlayer
+                content={content}
+                mode="fullpage"
+                initialWpm={settings.defaultWpm}
+                initialWordsPerChunk={settings.defaultWordsPerChunk}
+                initialDisplayMode={settings.defaultDisplayMode}
+                onSettingsChange={handleSettingsChange}
+            />
+        </div>
     );
-  }
-
-  return (
-    <div className="options">
-      <h1 className="options-title">SpeedReader Settings</h1>
-
-      <section className="options-section">
-        <h2>Default Settings</h2>
-
-        <div className="options-field">
-          <label htmlFor="mode">Default Mode</label>
-          <select
-            id="mode"
-            value={settings.defaultMode}
-            onChange={(e) =>
-              updateSettings({ defaultMode: e.target.value as 'overlay' | 'fullpage' })
-            }
-          >
-            <option value="overlay">Overlay (popup on page)</option>
-            <option value="fullpage">Full Page (dedicated reader)</option>
-          </select>
-        </div>
-
-        <div className="options-field">
-          <label htmlFor="wpm">Words Per Minute (WPM)</label>
-          <input
-            type="number"
-            id="wpm"
-            min="50"
-            max="1000"
-            value={settings.defaultWpm}
-            onChange={(e) =>
-              updateSettings({ defaultWpm: parseInt(e.target.value) || 250 })
-            }
-          />
-        </div>
-
-        <div className="options-field">
-          <label htmlFor="chunk">Words Per Chunk</label>
-          <input
-            type="number"
-            id="chunk"
-            min="1"
-            max="10"
-            value={settings.defaultWordsPerChunk}
-            onChange={(e) =>
-              updateSettings({ defaultWordsPerChunk: parseInt(e.target.value) || 3 })
-            }
-          />
-        </div>
-
-        <p className="options-hint">Settings are saved automatically.</p>
-      </section>
-
-      <section className="options-section">
-        <h2>Paste Content</h2>
-        <p className="options-hint">Paste any text below to start speed reading.</p>
-
-        <textarea
-          className="options-textarea"
-          placeholder="Paste your text here..."
-          value={pastedText}
-          onChange={(e) => setPastedText(e.target.value)}
-          rows={10}
-        />
-
-        <button
-          className="options-btn options-btn-primary"
-          onClick={handleStartReading}
-          disabled={!pastedText.trim()}
-        >
-          Start Reading
-        </button>
-      </section>
-    </div>
-  );
 }

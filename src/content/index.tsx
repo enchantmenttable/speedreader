@@ -50,10 +50,10 @@ async function showOverlay() {
     return;
   }
 
-  await showOverlayWithText(extracted.textContent);
+  await showOverlayWithContent(extracted.textContent, extracted.title);
 }
 
-async function showOverlayWithText(text: string) {
+async function showOverlayWithContent(text: string, title?: string) {
   // Destroy existing overlay if any
   destroyOverlay();
 
@@ -68,6 +68,7 @@ async function showOverlayWithText(text: string) {
   reactRoot.render(
     <ContentApp
       content={text}
+      title={title}
       initialWpm={settings.defaultWpm}
       initialWordsPerChunk={settings.defaultWordsPerChunk}
       initialDisplayMode={settings.defaultDisplayMode}
@@ -82,7 +83,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     showOverlay();
     sendResponse({ success: true });
   } else if (message.type === 'START_WITH_TEXT' && message.text) {
-    showOverlayWithText(message.text);
+    showOverlayWithContent(message.text, 'Selected Text');
     sendResponse({ success: true });
   } else if (message.type === 'EXTRACT_CONTENT') {
     const content = extractContent(document);

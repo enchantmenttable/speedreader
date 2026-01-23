@@ -5,6 +5,7 @@ import type { DisplayMode } from '../types';
 
 interface ContentAppProps {
   content: string;
+  title?: string;
   initialWpm: number;
   initialWordsPerChunk: number;
   initialDisplayMode: DisplayMode;
@@ -13,6 +14,7 @@ interface ContentAppProps {
 
 export function ContentApp({
   content,
+  title,
   initialWpm,
   initialWordsPerChunk,
   initialDisplayMode,
@@ -35,6 +37,7 @@ export function ContentApp({
       <div className="overlay-backdrop" onClick={onClose} />
       <ReadingPlayer
         content={content}
+        title={title}
         mode="overlay"
         onClose={onClose}
         initialWpm={initialWpm}

@@ -14,14 +14,14 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: 'speedreader-selection-enabled',
     parentId: 'speedreader-parent',
-    title: 'Speed read selected text',
+    title: 'Read selected text',
     contexts: ['selection'], // Only shows when text is selected
   });
 
   chrome.contextMenus.create({
     id: 'speedreader-selection-disabled',
     parentId: 'speedreader-parent',
-    title: 'Speed read selected text',
+    title: 'Read selected text',
     contexts: ['page', 'frame', 'link', 'image', 'video', 'audio'], // Shows when no selection
     enabled: false,
   });
@@ -30,7 +30,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: 'speedreader-page',
     parentId: 'speedreader-parent',
-    title: 'Speed read page content',
+    title: 'Read entire page',
     contexts: ['all'],
   });
 });

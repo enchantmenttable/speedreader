@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useLayoutEffect } from 'react';
 import { X } from 'lucide-react';
 import { useReadingPlayer } from '../../hooks/useReadingPlayer';
 import { useKeyboardControls } from '../../hooks/useKeyboardControls';
@@ -9,132 +9,219 @@ import { DoneMessage } from './DoneMessage';
 import type { DisplayMode } from '../../types';
 
 interface ReadingPlayerProps {
-  content: string;
-  mode: 'overlay' | 'fullpage';
-  onClose?: () => void;
-  initialWpm?: number;
-  initialWordsPerChunk?: number;
-  initialDisplayMode?: DisplayMode;
-  onSettingsChange?: (settings: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => void;
+    content: string;
+    title?: string;
+    mode: 'overlay' | 'fullpage';
+    onClose?: () => void;
+    initialWpm?: number;
+    initialWordsPerChunk?: number;
+    initialDisplayMode?: DisplayMode;
+    controlsPosition?: 'top' | 'bottom';
+    onSettingsChange?: (settings: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => void;
 }
 
 export function ReadingPlayer({
-  content,
-  mode,
-  onClose,
-  initialWpm = 250,
-  initialWordsPerChunk = 3,
-  initialDisplayMode = 'context',
-  onSettingsChange,
+    content: initialContent,
+    title,
+    mode,
+    onClose,
+    initialWpm = 250,
+    initialWordsPerChunk = 3,
+    initialDisplayMode = 'focus',
+    controlsPosition = 'bottom',
+    onSettingsChange,
 }: ReadingPlayerProps) {
-  const [activePanel, setActivePanel] = useState<'wpm' | 'chunk' | null>(null);
-  const [displayMode, setDisplayModeState] = useState<DisplayMode>(initialDisplayMode);
+    const [content, setContent] = useState(initialContent);
+    const [isEditing, setIsEditing] = useState(false);
+    const [activePanel, setActivePanel] = useState<'wpm' | 'chunk' | null>(null);
+    const [displayMode, setDisplayModeState] = useState<DisplayMode>(initialDisplayMode);
+    const [minHeight, setMinHeight] = useState<number | null>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const controlsRef = useRef<HTMLDivElement>(null);
 
-  const {
-    chunks,
-    currentIndex,
-    isPlaying,
-    isDone,
-    wpm,
-    wordsPerChunk,
-    togglePlayPause,
-    jumpToChunk,
-    setWpm: setWpmInternal,
-    setWordsPerChunk: setWordsPerChunkInternal,
-    restart,
-  } = useReadingPlayer({
-    content,
-    initialWpm,
-    initialWordsPerChunk,
-  });
+    const {
+        chunks,
+        currentIndex,
+        isPlaying,
+        isDone,
+        wpm,
+        wordsPerChunk,
+        togglePlayPause,
+        jumpToChunk,
+        setWpm: setWpmInternal,
+        setWordsPerChunk: setWordsPerChunkInternal,
+        restart,
+    } = useReadingPlayer({
+        content,
+        initialWpm,
+        initialWordsPerChunk,
+    });
 
-  // Wrap setters to also persist to storage
-  const setWpm = useCallback((newWpm: number) => {
-    setWpmInternal(newWpm);
-    onSettingsChange?.({ wpm: newWpm });
-  }, [setWpmInternal, onSettingsChange]);
+    // Handle click outside to close settings panels
+    useLayoutEffect(() => {
+        const handleClickOutside = () => {
+            if (activePanel) {
+                setActivePanel(null);
+            }
+        };
 
-  const setWordsPerChunk = useCallback((newCount: number) => {
-    setWordsPerChunkInternal(newCount);
-    onSettingsChange?.({ wordsPerChunk: newCount });
-  }, [setWordsPerChunkInternal, onSettingsChange]);
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [activePanel]);
 
-  const toggleDisplayMode = useCallback(() => {
-    const newMode = displayMode === 'context' ? 'focus' : 'context';
-    setDisplayModeState(newMode);
-    onSettingsChange?.({ displayMode: newMode });
-  }, [displayMode, onSettingsChange]);
+    // Wrap setters to also persist to storage
+    const setWpm = useCallback((newWpm: number) => {
+        setWpmInternal(newWpm);
+        onSettingsChange?.({ wpm: newWpm });
+    }, [setWpmInternal, onSettingsChange]);
 
-  useKeyboardControls({
-    onTogglePlayPause: togglePlayPause,
-    enabled: true,
-  });
+    const setWordsPerChunk = useCallback((newCount: number) => {
+        setWordsPerChunkInternal(newCount);
+        onSettingsChange?.({ wordsPerChunk: newCount });
+    }, [setWordsPerChunkInternal, onSettingsChange]);
 
-  const handleOpenChunkSettings = () => {
-    setActivePanel(activePanel === 'chunk' ? null : 'chunk');
-  };
+    const toggleDisplayMode = useCallback(() => {
+        const newMode = displayMode === 'context' ? 'focus' : 'context';
+        setDisplayModeState(newMode);
+        onSettingsChange?.({ displayMode: newMode });
+    }, [displayMode, onSettingsChange]);
 
-  const handleOpenWpmSettings = () => {
-    setActivePanel(activePanel === 'wpm' ? null : 'wpm');
-  };
+    const handleToggleEdit = useCallback(() => {
+        setIsEditing((prev) => !prev);
+    }, []);
 
-  const handleCloseSettings = () => {
-    setActivePanel(null);
-  };
+    const handlePlayPause = useCallback(() => {
+        if (isEditing) {
+            setIsEditing(false);
+        }
+        togglePlayPause();
+    }, [isEditing, togglePlayPause]);
 
-  const isOverlay = mode === 'overlay';
+    useKeyboardControls({
+        onTogglePlayPause: handlePlayPause,
+        enabled: !isEditing,
+    });
 
-  return (
-    <div className={`reading-player ${isOverlay ? 'reading-player--overlay' : 'reading-player--fullpage'}`}>
-      {isOverlay && (
-        <button className="reading-player-close" onClick={onClose} title="Close">
-          <X size={20} />
-        </button>
-      )}
+    const handleOpenChunkSettings = () => {
+        setActivePanel(activePanel === 'chunk' ? null : 'chunk');
+    };
 
-      <div className="reading-player-content-wrapper">
-        {isDone ? (
-          <DoneMessage onRestart={restart} />
-        ) : (
-          <ReaderContent
-            chunks={chunks}
-            currentIndex={currentIndex}
-            isPaused={!isPlaying}
-            onChunkClick={jumpToChunk}
-            displayMode={displayMode}
-          />
-        )}
-      </div>
+    const handleOpenWpmSettings = () => {
+        setActivePanel(activePanel === 'wpm' ? null : 'wpm');
+    };
 
-      <div className="reading-player-controls-wrapper">
-        {activePanel === 'chunk' && (
-          <InlineSettings
-            type="chunk"
-            value={wordsPerChunk}
-            onChange={setWordsPerChunk}
-            onClose={handleCloseSettings}
-          />
-        )}
 
-        {activePanel === 'wpm' && (
-          <InlineSettings
-            type="wpm"
-            value={wpm}
-            onChange={setWpm}
-            onClose={handleCloseSettings}
-          />
-        )}
 
-        <ReaderControls
-          isPlaying={isPlaying}
-          onPlayPause={togglePlayPause}
-          onOpenChunkSettings={handleOpenChunkSettings}
-          onOpenWpmSettings={handleOpenWpmSettings}
-          activePanel={activePanel}
-          displayMode={displayMode}
-          onToggleDisplayMode={toggleDisplayMode}
-        />
-      </div>
-    </div>
-  );
+    // Track the highest height seen during the session to prevent jumping when switching modes
+    useLayoutEffect(() => {
+        if (containerRef.current) {
+            const currentHeight = containerRef.current.offsetHeight;
+            if (minHeight === null || currentHeight > minHeight) {
+                setMinHeight(currentHeight);
+            }
+        }
+    }, [isEditing, activePanel, isDone, displayMode, minHeight]);
+
+    const isOverlay = mode === 'overlay';
+
+    const controls = (
+        <div
+            ref={controlsRef}
+            className={`reading-player-controls-wrapper ${controlsPosition === 'top' ? 'reading-player-controls-wrapper--top' : ''}`}
+            onMouseDown={(e) => e.stopPropagation()}
+        >
+            {activePanel === 'chunk' && (
+                <InlineSettings
+                    type="chunk"
+                    value={wordsPerChunk}
+                    onChange={setWordsPerChunk}
+                />
+            )}
+
+            {activePanel === 'wpm' && (
+                <InlineSettings
+                    type="wpm"
+                    value={wpm}
+                    onChange={setWpm}
+                />
+            )}
+
+            <ReaderControls
+                isPlaying={isPlaying}
+                onPlayPause={handlePlayPause}
+                onOpenChunkSettings={handleOpenChunkSettings}
+                onOpenWpmSettings={handleOpenWpmSettings}
+                activePanel={activePanel}
+                displayMode={displayMode}
+                onToggleDisplayMode={toggleDisplayMode}
+                isEditing={isEditing}
+                onToggleEdit={handleToggleEdit}
+            />
+        </div>
+    );
+
+    return (
+        <div
+            ref={containerRef}
+            className={`reading-player ${isOverlay ? 'reading-player--overlay' : 'reading-player--fullpage'}`}
+            style={isOverlay && minHeight ? { minHeight: `${minHeight}px` } : undefined}
+        >
+            {/* Header with title and close button */}
+            {isOverlay && (
+                <div className="reading-player-header">
+                    <h1 className="reading-player-title">{title || 'Untitled'}</h1>
+                    <button className="reading-player-close" onClick={onClose} title="Close">
+                        <X size={20} />
+                    </button>
+                </div>
+            )}
+
+            {controlsPosition === 'top' && controls}
+
+            <div className="reading-player-content-wrapper">
+                {isDone ? (
+                    <DoneMessage key="done" onRestart={restart} />
+                ) : isEditing && displayMode === 'focus' ? (
+                    // Focus mode editing: chunk preview at top, textarea below
+                    <div key="editing-focus" className="reader-content--focus-paused">
+                        <div className="focus-preview">
+                            <span className="focus-preview-chunk">
+                                {chunks[currentIndex]?.words.join(' ') || ''}
+                            </span>
+                        </div>
+                        <textarea
+                            className="reading-player-textarea focus-context"
+                            value={content}
+                            onChange={(e) => setContent(e.target.value)}
+                            placeholder="Paste or type your text here..."
+                            autoFocus
+                        />
+                    </div>
+                ) : isEditing ? (
+                    // Context mode editing: just textarea
+                    <textarea
+                        key="editing"
+                        className="reading-player-textarea"
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        placeholder="Paste or type your text here..."
+                        autoFocus
+                    />
+                ) : (
+                    <ReaderContent
+                        key={`reading-${displayMode}`}
+                        chunks={chunks}
+                        currentIndex={currentIndex}
+                        isPaused={!isPlaying}
+                        onChunkClick={jumpToChunk}
+                        displayMode={displayMode}
+                    />
+                )}
+            </div>
+
+            {controlsPosition === 'bottom' && controls}
+        </div>
+    );
 }
