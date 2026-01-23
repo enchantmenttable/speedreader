@@ -12,10 +12,10 @@ export function extractContent(doc: Document): ExtractedContent | null {
   const defuddle = new Defuddle(documentClone);
   const result = defuddle.parse();
 
-  console.log('[SpeedReader] Defuddle output:', result);
+  console.log('[WarpReader] Defuddle output:', result);
 
   if (!result || !result.content) {
-    console.warn('[SpeedReader] No content extracted');
+    console.warn('[WarpReader] No content extracted');
     return null;
   }
 
@@ -40,7 +40,7 @@ export function extractContent(doc: Document): ExtractedContent | null {
     .trim();
 
   if (!textContent.trim()) {
-    console.warn('[SpeedReader] No text content extracted');
+    console.warn('[WarpReader] No text content extracted');
     return null;
   }
 

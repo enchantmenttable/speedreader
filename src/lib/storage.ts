@@ -3,7 +3,7 @@ import type { Settings } from '../types';
 export const DEFAULT_SETTINGS: Settings = {
     defaultMode: 'overlay',
     defaultWpm: 250,
-    defaultWordsPerChunk: 3,
+    defaultWordsPerChunk: 4,
     defaultDisplayMode: 'focus',
 };
 

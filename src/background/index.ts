@@ -1,26 +1,26 @@
-// Background service worker for SpeedReader extension
+// Background service worker for Warp Reader extension
 
 // Create context menus on install
 chrome.runtime.onInstalled.addListener(() => {
   // Parent menu
   chrome.contextMenus.create({
-    id: 'speedreader-parent',
-    title: 'SpeedReader',
+    id: 'warpreader-parent',
+    title: 'Warp Reader',
     contexts: ['all'],
   });
 
   // Read selected text - show in both selection and non-selection contexts
   // We create two separate menu items to handle the enabled/disabled state
   chrome.contextMenus.create({
-    id: 'speedreader-selection-enabled',
-    parentId: 'speedreader-parent',
+    id: 'warpreader-selection-enabled',
+    parentId: 'warpreader-parent',
     title: 'Read selected text',
     contexts: ['selection'], // Only shows when text is selected
   });
 
   chrome.contextMenus.create({
-    id: 'speedreader-selection-disabled',
-    parentId: 'speedreader-parent',
+    id: 'warpreader-selection-disabled',
+    parentId: 'warpreader-parent',
     title: 'Read selected text',
     contexts: ['page', 'frame', 'link', 'image', 'video', 'audio'], // Shows when no selection
     enabled: false,
@@ -28,8 +28,8 @@ chrome.runtime.onInstalled.addListener(() => {
 
   // Read whole page content
   chrome.contextMenus.create({
-    id: 'speedreader-page',
-    parentId: 'speedreader-parent',
+    id: 'warpreader-page',
+    parentId: 'warpreader-parent',
     title: 'Read entire page',
     contexts: ['all'],
   });
@@ -39,13 +39,13 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (!tab?.id) return;
 
-  if (info.menuItemId === 'speedreader-selection-enabled' && info.selectionText) {
+  if (info.menuItemId === 'warpreader-selection-enabled' && info.selectionText) {
     // Send selected text to content script
     chrome.tabs.sendMessage(tab.id, {
       type: 'START_WITH_TEXT',
       text: info.selectionText,
     });
-  } else if (info.menuItemId === 'speedreader-page') {
+  } else if (info.menuItemId === 'warpreader-page') {
     // Tell content script to extract and start
     chrome.tabs.sendMessage(tab.id, {
       type: 'START_OVERLAY',

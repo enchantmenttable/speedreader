@@ -11,7 +11,7 @@ let container: HTMLDivElement | null = null;
 function createOverlayContainer(): { shadow: ShadowRoot; root: HTMLDivElement } {
   // Create container element
   container = document.createElement('div');
-  container.id = 'speedreader-overlay-container';
+  container.id = 'warpreader-overlay-container';
 
   // Create shadow DOM for style isolation
   const shadow = container.attachShadow({ mode: 'closed' });
@@ -23,7 +23,7 @@ function createOverlayContainer(): { shadow: ShadowRoot; root: HTMLDivElement } 
 
   // Create React root element
   const root = document.createElement('div');
-  root.id = 'speedreader-react-root';
+  root.id = 'warpreader-react-root';
   shadow.appendChild(root);
 
   document.body.appendChild(container);
@@ -46,7 +46,7 @@ async function showOverlay() {
   // Extract content from current page
   const extracted = extractContent(document);
   if (!extracted) {
-    console.warn('SpeedReader: Could not extract content from this page');
+    console.warn('WarpReader: Could not extract content from this page');
     return;
   }
 

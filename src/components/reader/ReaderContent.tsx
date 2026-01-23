@@ -54,7 +54,7 @@ export function ReaderContent({
                             return (
                                 <span key={index}>
                                     {chunk.startsNewParagraph && index > 0 && (
-                                        <span className="reader-paragraph-break" />
+                                        <span className={`reader-paragraph-break ${chunk.isLargeBreak ? 'reader-paragraph-break--large' : ''}`} />
                                     )}
                                     <span
                                         ref={isCurrent ? currentChunkRef : null}
@@ -91,7 +91,7 @@ export function ReaderContent({
                 return (
                     <span key={index}>
                         {chunk.startsNewParagraph && index > 0 && (
-                            <span className="reader-paragraph-break" />
+                            <span className={`reader-paragraph-break ${chunk.isLargeBreak ? 'reader-paragraph-break--large' : ''}`} />
                         )}
                         <span
                             ref={isCurrent ? currentChunkRef : null}

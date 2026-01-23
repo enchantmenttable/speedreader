@@ -4,14 +4,15 @@ interface InlineSettingsProps {
     type: 'wpm' | 'chunk';
     value: number;
     onChange: (value: number) => void;
+    isClosing?: boolean;
 }
 
-export function InlineSettings({ type, value, onChange }: InlineSettingsProps) {
+export function InlineSettings({ type, value, onChange, isClosing }: InlineSettingsProps) {
     const isWpm = type === 'wpm';
     const min = isWpm ? 50 : 1;
     const max = isWpm ? 1000 : 10;
     const step = isWpm ? 25 : 1;
-    const label = isWpm ? 'WPM' : 'Words/Chunk';
+    const label = isWpm ? 'Words per Minute' : 'Words per Chunk';
 
     const handleDecrement = () => {
         onChange(Math.max(min, value - step));
@@ -22,7 +23,7 @@ export function InlineSettings({ type, value, onChange }: InlineSettingsProps) {
     };
 
     return (
-        <div className={`inline-settings inline-settings--${type}`}>
+        <div className={`inline-settings inline-settings--${type} ${isClosing ? 'inline-settings--closing' : ''}`}>
             <div className="inline-settings-header">
                 <span className="inline-settings-label">{label}</span>
             </div>

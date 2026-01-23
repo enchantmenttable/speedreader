@@ -1,33 +1,52 @@
 export interface Chunk {
   words: string[];
   startsNewParagraph: boolean;
+  /** true = double newline (paragraph), false = single newline (line break) */
+  isLargeBreak?: boolean;
 }
 
 /**
  * Splits text into chunks of specified word count.
- * Preserves paragraph breaks (double newlines).
+ * Preserves line breaks (single newline) and paragraph breaks (double newline).
  * Returns array of Chunk objects.
  */
 export function chunkText(text: string, wordsPerChunk: number): Chunk[] {
-  // Split by paragraph breaks first
-  const paragraphs = text.split(/\n\n+/);
+  // Split by any newlines, but track whether it was a single or double newline
+  const parts = text.split(/(\n+)/);
 
   const chunks: Chunk[] = [];
+  let pendingLargeBreak = false;
+  let isFirstParagraph = true;
 
-  for (const paragraph of paragraphs) {
-    const trimmed = paragraph.trim();
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+
+    // Check if this part is a newline separator
+    if (/^\n+$/.test(part)) {
+      // Double or more newlines = large break (paragraph)
+      // Single newline = small break (line break)
+      pendingLargeBreak = part.length >= 2;
+      continue;
+    }
+
+    const trimmed = part.trim();
     if (!trimmed) continue;
 
     // Split paragraph into words
     const words = trimmed.split(/\s+/).filter((word) => word.length > 0);
 
     // Chunk the paragraph
-    for (let i = 0; i < words.length; i += wordsPerChunk) {
+    for (let j = 0; j < words.length; j += wordsPerChunk) {
+      const isFirstChunk = j === 0;
       chunks.push({
-        words: words.slice(i, i + wordsPerChunk),
-        startsNewParagraph: i === 0, // First chunk of paragraph
+        words: words.slice(j, j + wordsPerChunk),
+        startsNewParagraph: isFirstChunk && !isFirstParagraph,
+        isLargeBreak: isFirstChunk && !isFirstParagraph ? pendingLargeBreak : undefined,
       });
     }
+
+    isFirstParagraph = false;
+    pendingLargeBreak = false;
   }
 
   return chunks;

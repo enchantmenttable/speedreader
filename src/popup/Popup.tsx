@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Play, Settings } from 'lucide-react';
+import { Play, NotebookPen } from 'lucide-react';
 import { getSettings } from '../lib/storage';
 import type { Settings as SettingsType } from '../types';
 
@@ -55,7 +55,7 @@ export function Popup() {
 
     return (
         <div className="popup">
-            <h1 className="popup-title">SpeedReader</h1>
+            <h1 className="popup-title">Warp Reader</h1>
 
             <button
                 className="popup-btn popup-btn-primary"
@@ -70,7 +70,7 @@ export function Popup() {
                 className="popup-btn popup-btn-secondary"
                 onClick={handleOpenOptions}
             >
-                <Settings size={18} />
+                <NotebookPen size={18} />
                 Read your text
             </button>
 

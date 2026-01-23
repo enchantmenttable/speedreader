@@ -26,7 +26,7 @@ export function ReadingPlayer({
     mode,
     onClose,
     initialWpm = 250,
-    initialWordsPerChunk = 3,
+    initialWordsPerChunk = 4,
     initialDisplayMode = 'focus',
     controlsPosition = 'bottom',
     onSettingsChange,
@@ -34,6 +34,7 @@ export function ReadingPlayer({
     const [content, setContent] = useState(initialContent);
     const [isEditing, setIsEditing] = useState(false);
     const [activePanel, setActivePanel] = useState<'wpm' | 'chunk' | null>(null);
+    const [closingPanel, setClosingPanel] = useState<'wpm' | 'chunk' | null>(null);
     const [displayMode, setDisplayModeState] = useState<DisplayMode>(initialDisplayMode);
     const [minHeight, setMinHeight] = useState<number | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -60,8 +61,12 @@ export function ReadingPlayer({
     // Handle click outside to close settings panels
     useLayoutEffect(() => {
         const handleClickOutside = () => {
-            if (activePanel) {
-                setActivePanel(null);
+            if (activePanel && !closingPanel) {
+                setClosingPanel(activePanel);
+                setTimeout(() => {
+                    setActivePanel(null);
+                    setClosingPanel(null);
+                }, 150);
             }
         };
 
@@ -69,7 +74,7 @@ export function ReadingPlayer({
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
-    }, [activePanel]);
+    }, [activePanel, closingPanel]);
 
     // Wrap setters to also persist to storage
     const setWpm = useCallback((newWpm: number) => {
@@ -104,12 +109,38 @@ export function ReadingPlayer({
         enabled: !isEditing,
     });
 
+    const closePanel = useCallback((panel: 'wpm' | 'chunk') => {
+        setClosingPanel(panel);
+        setTimeout(() => {
+            setActivePanel(null);
+            setClosingPanel(null);
+        }, 80); // Match animation duration
+    }, []);
+
     const handleOpenChunkSettings = () => {
-        setActivePanel(activePanel === 'chunk' ? null : 'chunk');
+        if (activePanel === 'chunk') {
+            closePanel('chunk');
+        } else {
+            if (activePanel === 'wpm') {
+                closePanel('wpm');
+                setTimeout(() => setActivePanel('chunk'), 80);
+            } else {
+                setActivePanel('chunk');
+            }
+        }
     };
 
     const handleOpenWpmSettings = () => {
-        setActivePanel(activePanel === 'wpm' ? null : 'wpm');
+        if (activePanel === 'wpm') {
+            closePanel('wpm');
+        } else {
+            if (activePanel === 'chunk') {
+                closePanel('chunk');
+                setTimeout(() => setActivePanel('wpm'), 80);
+            } else {
+                setActivePanel('wpm');
+            }
+        }
     };
 
 
@@ -137,6 +168,7 @@ export function ReadingPlayer({
                     type="chunk"
                     value={wordsPerChunk}
                     onChange={setWordsPerChunk}
+                    isClosing={closingPanel === 'chunk'}
                 />
             )}
 
@@ -145,6 +177,7 @@ export function ReadingPlayer({
                     type="wpm"
                     value={wpm}
                     onChange={setWpm}
+                    isClosing={closingPanel === 'wpm'}
                 />
             )}
 
@@ -180,7 +213,7 @@ export function ReadingPlayer({
 
             {controlsPosition === 'top' && controls}
 
-            <div className="reading-player-content-wrapper">
+            <div className={`reading-player-content-wrapper ${isPlaying && displayMode === 'context' ? 'reading-player-content-wrapper--playing' : ''}`}>
                 {isDone ? (
                     <DoneMessage key="done" onRestart={restart} />
                 ) : isEditing && displayMode === 'focus' ? (

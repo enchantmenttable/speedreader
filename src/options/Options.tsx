@@ -4,7 +4,7 @@ import { ReadingPlayer } from '../components/reader/ReadingPlayer';
 import type { DisplayMode } from '../types';
 import '../styles/reader.css';
 
-const SAMPLE_TEXT = `Welcome to SpeedReader!
+const SAMPLE_TEXT = `Welcome to Warp Reader!
 
 This is a sample text to help you get started. You can click the Book icon 📖 to edit this text or paste your own content.
 
