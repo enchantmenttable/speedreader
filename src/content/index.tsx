@@ -79,6 +79,11 @@ async function showOverlayWithContent(text: string, title?: string) {
 
 // Listen for messages from popup and background
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === 'PING') {
+    // Used to check if content script is already injected
+    sendResponse({ pong: true });
+    return;
+  }
   if (message.type === 'START_OVERLAY') {
     showOverlay();
     sendResponse({ success: true });

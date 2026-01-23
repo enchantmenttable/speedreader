@@ -12,6 +12,25 @@ export function Popup() {
         getSettings().then(setSettings);
     }, []);
 
+    // Helper to ensure content script is injected
+    const ensureContentScript = async (tabId: number): Promise<boolean> => {
+        try {
+            await chrome.tabs.sendMessage(tabId, { type: 'PING' });
+            return true;
+        } catch {
+            try {
+                await chrome.scripting.executeScript({
+                    target: { tabId },
+                    files: ['content.js'],
+                });
+                return true;
+            } catch (e) {
+                console.error('[WarpReader] Failed to inject content script:', e);
+                return false;
+            }
+        }
+    };
+
     const handleStart = async () => {
         setLoading(true);
         setError(null);
@@ -25,6 +44,13 @@ export function Popup() {
             // Check if we can run on this page
             if (tab.url?.startsWith('chrome://') || tab.url?.startsWith('chrome-extension://')) {
                 setError('Cannot run on browser pages');
+                return;
+            }
+
+            // Inject content script if needed
+            const injected = await ensureContentScript(tab.id);
+            if (!injected) {
+                setError('Could not inject into this page');
                 return;
             }
 

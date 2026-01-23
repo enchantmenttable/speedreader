@@ -1,5 +1,26 @@
 // Background service worker for Warp Reader extension
 
+// Helper to ensure content script is injected before sending messages
+async function ensureContentScript(tabId: number): Promise<boolean> {
+  try {
+    // Try to ping existing content script
+    await chrome.tabs.sendMessage(tabId, { type: 'PING' });
+    return true;
+  } catch {
+    // Not injected yet, inject now
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: ['content.js'],
+      });
+      return true;
+    } catch (e) {
+      console.error('[WarpReader] Failed to inject content script:', e);
+      return false;
+    }
+  }
+}
+
 // Create context menus on install
 chrome.runtime.onInstalled.addListener(() => {
   // Parent menu
@@ -36,8 +57,12 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 // Handle context menu clicks
-chrome.contextMenus.onClicked.addListener((info, tab) => {
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (!tab?.id) return;
+
+  // Inject content script if needed
+  const injected = await ensureContentScript(tab.id);
+  if (!injected) return;
 
   if (info.menuItemId === 'warpreader-selection-enabled' && info.selectionText) {
     // Send selected text to content script
