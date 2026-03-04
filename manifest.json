@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Warp: Peripheral Speed Reader",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Speed read any article with customizable chunk highlighting",
   "permissions": [
     "storage",
