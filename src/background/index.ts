@@ -1,5 +1,35 @@
 // Background service worker for Warp Reader extension
 
+import type { AnalyticsEvent } from '../types';
+
+const GA4_ENDPOINT =
+  'https://www.google-analytics.com/mp/collect?measurement_id=G-RLJ42SKH8B&api_secret=3sqY-hOAQQ-59hGh50JtCQ';
+
+async function getOrCreateClientId(): Promise<string> {
+  const result = await chrome.storage.sync.get('analytics_client_id');
+  if (result.analytics_client_id) {
+    return result.analytics_client_id as string;
+  }
+  const clientId = crypto.randomUUID();
+  await chrome.storage.sync.set({ analytics_client_id: clientId });
+  return clientId;
+}
+
+async function sendToGA4(event: AnalyticsEvent): Promise<void> {
+  const clientId = await getOrCreateClientId();
+  try {
+    await fetch(GA4_ENDPOINT, {
+      method: 'POST',
+      body: JSON.stringify({
+        client_id: clientId,
+        events: [event],
+      }),
+    });
+  } catch {
+    // Silently ignore analytics failures
+  }
+}
+
 // Helper to ensure content script is injected before sending messages
 async function ensureContentScript(tabId: number): Promise<boolean> {
   try {
@@ -21,8 +51,9 @@ async function ensureContentScript(tabId: number): Promise<boolean> {
   }
 }
 
-// Create context menus on install
+// Create context menus on install and initialize client ID
 chrome.runtime.onInstalled.addListener(() => {
+  getOrCreateClientId();
   // Parent menu
   chrome.contextMenus.create({
     id: 'warpreader-parent',
@@ -81,6 +112,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'OPEN_OPTIONS') {
     chrome.runtime.openOptionsPage();
+    sendResponse({ success: true });
+  } else if (message.type === 'ANALYTICS_EVENT' && message.event) {
+    sendToGA4(message.event);
     sendResponse({ success: true });
   }
   return true;

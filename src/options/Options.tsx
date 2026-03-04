@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useSettings } from '../hooks/useSettings';
 import { ReadingPlayer } from '../components/reader/ReadingPlayer';
-import type { DisplayMode } from '../types';
+import type { DisplayMode, ReadType } from '../types';
 import '../styles/reader.css';
 
 const SAMPLE_TEXT = `Welcome to Warp Reader!
@@ -17,6 +17,7 @@ Press the Play button ▶️ to start reading, or use the Spacebar as a shortcut
 export function Options() {
     const { settings, loading, updateSettings } = useSettings();
     const [content, setContent] = useState(SAMPLE_TEXT);
+    const [readType, setReadType] = useState<ReadType>('selection');
 
     // Check for pending content from overlay mode redirect
     useEffect(() => {
@@ -24,6 +25,7 @@ export function Options() {
             if (result.pendingContent) {
                 const pending = result.pendingContent as { textContent: string };
                 setContent(pending.textContent);
+                setReadType('article');
                 chrome.storage.session.remove('pendingContent');
             }
         });
@@ -53,6 +55,8 @@ export function Options() {
                 initialWordsPerChunk={settings.defaultWordsPerChunk}
                 initialDisplayMode={settings.defaultDisplayMode}
                 onSettingsChange={handleSettingsChange}
+                readType={readType}
+                analyticsSource="options"
             />
         </div>
     );

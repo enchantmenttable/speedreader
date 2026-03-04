@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useLayoutEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import { X } from 'lucide-react';
 import { useReadingPlayer } from '../../hooks/useReadingPlayer';
 import { useKeyboardControls } from '../../hooks/useKeyboardControls';
@@ -6,7 +6,8 @@ import { ReaderContent } from './ReaderContent';
 import { ReaderControls } from './ReaderControls';
 import { InlineSettings } from './InlineSettings';
 import { DoneMessage } from './DoneMessage';
-import type { DisplayMode } from '../../types';
+import { generateSessionId, sendAnalyticsEvent } from '../../lib/analytics';
+import type { DisplayMode, ReadType, SourceType } from '../../types';
 
 interface ReadingPlayerProps {
     content: string;
@@ -18,6 +19,8 @@ interface ReadingPlayerProps {
     initialDisplayMode?: DisplayMode;
     controlsPosition?: 'top' | 'bottom';
     onSettingsChange?: (settings: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => void;
+    readType?: ReadType;
+    analyticsSource?: SourceType;
 }
 
 export function ReadingPlayer({
@@ -29,6 +32,8 @@ export function ReadingPlayer({
     initialWordsPerChunk = 4,
     initialDisplayMode = 'focus',
     controlsPosition = 'bottom',
+    readType,
+    analyticsSource,
     onSettingsChange,
 }: ReadingPlayerProps) {
     const [content, setContent] = useState(initialContent);
@@ -58,6 +63,46 @@ export function ReadingPlayer({
         initialWordsPerChunk,
     });
 
+    // Analytics tracking
+    const sessionIdRef = useRef(generateSessionId());
+    const hasStartedRef = useRef(false);
+    const has90Ref = useRef(false);
+
+    useEffect(() => {
+        if (!hasStartedRef.current && readType && analyticsSource) {
+            hasStartedRef.current = true;
+            sendAnalyticsEvent({
+                name: 'session_start',
+                params: {
+                    session_id: sessionIdRef.current,
+                    source: analyticsSource,
+                    reading_mode: displayMode,
+                    read_type: readType,
+                    speed_wpm: wpm,
+                },
+            });
+        }
+    }, [readType, analyticsSource, displayMode, wpm]);
+
+    useEffect(() => {
+        if (
+            !has90Ref.current &&
+            readType === 'article' &&
+            chunks.length > 0 &&
+            currentIndex / chunks.length >= 0.9
+        ) {
+            has90Ref.current = true;
+            sendAnalyticsEvent({
+                name: 'reading_complete_90',
+                params: {
+                    session_id: sessionIdRef.current,
+                    reading_mode: displayMode,
+                    speed_wpm: wpm,
+                },
+            });
+        }
+    }, [currentIndex, chunks.length, readType, displayMode, wpm]);
+
     // Handle click outside to close settings panels
     useLayoutEffect(() => {
         const handleClickOutside = () => {
@@ -80,6 +125,13 @@ export function ReadingPlayer({
     const setWpm = useCallback((newWpm: number) => {
         setWpmInternal(newWpm);
         onSettingsChange?.({ wpm: newWpm });
+        sendAnalyticsEvent({
+            name: 'speed_change',
+            params: {
+                session_id: sessionIdRef.current,
+                new_wpm: newWpm,
+            },
+        });
     }, [setWpmInternal, onSettingsChange]);
 
     const setWordsPerChunk = useCallback((newCount: number) => {

@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { ReadingPlayer } from '../components/reader/ReadingPlayer';
 import { saveSettings } from '../lib/storage';
-import type { DisplayMode } from '../types';
+import type { DisplayMode, ReadType } from '../types';
 
 interface ContentAppProps {
   content: string;
@@ -10,6 +10,7 @@ interface ContentAppProps {
   initialWordsPerChunk: number;
   initialDisplayMode: DisplayMode;
   onClose: () => void;
+  readType: ReadType;
 }
 
 export function ContentApp({
@@ -19,6 +20,7 @@ export function ContentApp({
   initialWordsPerChunk,
   initialDisplayMode,
   onClose,
+  readType,
 }: ContentAppProps) {
   const handleSettingsChange = useCallback((settings: { wpm?: number; wordsPerChunk?: number; displayMode?: DisplayMode }) => {
     if (settings.wpm !== undefined) {
@@ -44,6 +46,8 @@ export function ContentApp({
         initialWordsPerChunk={initialWordsPerChunk}
         initialDisplayMode={initialDisplayMode}
         onSettingsChange={handleSettingsChange}
+        readType={readType}
+        analyticsSource="reader"
       />
     </>
   );

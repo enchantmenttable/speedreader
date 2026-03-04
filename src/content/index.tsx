@@ -2,6 +2,7 @@ import { createRoot, Root } from 'react-dom/client';
 import { extractContent } from '../lib/extractor';
 import { getSettings } from '../lib/storage';
 import { ContentApp } from './ContentApp';
+import type { ReadType } from '../types';
 // Import CSS as inline string for shadow DOM injection
 import readerStyles from '../styles/reader.css?inline';
 
@@ -50,10 +51,10 @@ async function showOverlay() {
     return;
   }
 
-  await showOverlayWithContent(extracted.textContent, extracted.title);
+  await showOverlayWithContent(extracted.textContent, extracted.title, 'article');
 }
 
-async function showOverlayWithContent(text: string, title?: string) {
+async function showOverlayWithContent(text: string, title?: string, readType: ReadType = 'article') {
   // Destroy existing overlay if any
   destroyOverlay();
 
@@ -73,6 +74,7 @@ async function showOverlayWithContent(text: string, title?: string) {
       initialWordsPerChunk={settings.defaultWordsPerChunk}
       initialDisplayMode={settings.defaultDisplayMode}
       onClose={destroyOverlay}
+      readType={readType}
     />
   );
 }
@@ -88,7 +90,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     showOverlay();
     sendResponse({ success: true });
   } else if (message.type === 'START_WITH_TEXT' && message.text) {
-    showOverlayWithContent(message.text, 'Selected Text');
+    showOverlayWithContent(message.text, 'Selected Text', 'selection');
     sendResponse({ success: true });
   } else if (message.type === 'EXTRACT_CONTENT') {
     const content = extractContent(document);
