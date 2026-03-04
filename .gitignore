@@ -2,7 +2,7 @@ node_modules/
 
 dist/
 
-_releases/
+-releases/
 
 .vscode/
 .idea/
